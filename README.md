@@ -1,20 +1,24 @@
-# kotlin-kinescope-player
+# Kinescope Android Kotlin player SDK
 
 Android SDK for [Kinescope](https://kinescope.io/) video: player with offline downloads and DRM (Widevine), and a vertical Shorts feed — two separate artifacts, take only what you need.
 
+## Key features
+
+- **DRM (Widevine)** — DRM videos from Kinescope play out of the box, no extra code. Works for VOD and protected live broadcasts (live needs Android 7.1+).
+- **Downloads, DRM included** — save a video in the chosen quality and watch it without internet. DRM videos get an offline Widevine license, so they stay protected offline. See [Offline downloads](docs/offline-downloads.md).
+- **VOD and live** — HLS and DASH, live broadcasts with a waiting cover and start date.
+
+## Installation
+
 ```groovy
 // Player (+ offline downloads, DRM, Cast, server watermark)
-implementation 'io.kinescope:kotlin-kinescope-player:0.1.22'
+implementation 'io.kinescope:kotlin-kinescope-player:0.1.23'
 
 // Vertical Shorts feed (optional)
-implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.22'
+implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23'
 ```
 
 Published on **Maven Central** (`io.kinescope`). See [docs/installation.md](docs/installation.md).
-
-**JitPack is no longer supported** for new projects; existing JitPack pins (`com.github.kinescope:…`) may keep working — details in [installation.md](docs/installation.md).
-
-Player drawable icons use a `kinescope_` prefix (e.g. `R.drawable.kinescope_ic_play`) so they do not clash with host-app resources in multi-module merges. See [CHANGELOG](CHANGELOG.md) for 0.1.20.
 
 ---
 
@@ -46,17 +50,17 @@ Player drawable icons use a `kinescope_` prefix (e.g. `R.drawable.kinescope_ic_p
 | Subtitles & captions search | [docs/subtitles-and-settings.md](docs/subtitles-and-settings.md) |
 | Analytics | [docs/analytics.md](docs/analytics.md) |
 
-### Dashboard API
+### Offline downloads (with DRM)
 
 | Topic | File |
 |-------|------|
-| Player templates REST API | [docs/dashboard-api.md](docs/dashboard-api.md) |
+| Download HLS/DASH in one quality, DRM videos with an offline Widevine license, offline playback | [docs/offline-downloads.md](docs/offline-downloads.md) |
 
-### Offline
+### Kinescope API (`KinescopeApiHelper`)
 
 | Topic | File |
 |-------|------|
-| HLS/DASH downloads, Widevine offline | [docs/offline-downloads.md](docs/offline-downloads.md) |
+| Player settings saved in your Kinescope account: list, create, update, delete, apply to the player; video list for your project | [docs/dashboard-api.md](docs/dashboard-api.md) |
 
 ### Shorts (vertical feed)
 

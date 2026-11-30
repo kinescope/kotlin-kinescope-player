@@ -374,7 +374,7 @@ class AddDrmDownloadActivity : AppCompatActivity() {
                         ?.takeIf { it.isNotEmpty() }
                         ?.let { url ->
                             when {
-                                url.endsWith("token=") -> url + KinescopeDemoConfig.API_KEY
+                                url.endsWith("token=") -> url + KinescopeDemoConfig.apiKey
                                 url.contains("token=") -> url
                                 else -> url
                             }

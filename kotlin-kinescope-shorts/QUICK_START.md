@@ -89,11 +89,11 @@ Shorts is a separate artifact since 0.1.22 (no full player, no offline downloads
 
 ```groovy
 dependencies {
-    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.22'
+    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23'
 }
 ```
 
-Also need `KinescopePlayerView` or offline downloads? Add `io.kinescope:kotlin-kinescope-player:0.1.22` as well.
+Also need `KinescopePlayerView` or offline downloads? Add `io.kinescope:kotlin-kinescope-player:0.1.23` as well.
 
 Maven Central is recommended. **JitPack is no longer supported** for new apps (legacy pins: [installation.md](../docs/installation.md#legacy--jitpack-unsupported)).
 

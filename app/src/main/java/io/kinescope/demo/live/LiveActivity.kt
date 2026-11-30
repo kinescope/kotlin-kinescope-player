@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
 import androidx.media3.common.util.UnstableApi
@@ -15,6 +16,7 @@ import io.kinescope.demo.KinescopeDemoConfig
 import io.kinescope.demo.R
 import io.kinescope.sdk.player.KinescopeCastSession
 import io.kinescope.sdk.player.KinescopeContentOrientationController
+import io.kinescope.sdk.player.KinescopeDrmNotSupportedException
 import io.kinescope.sdk.player.KinescopePictureInPictureSession
 import io.kinescope.sdk.player.KinescopeVideoPlayer
 import io.kinescope.sdk.view.KinescopePlayerView
@@ -126,6 +128,9 @@ class LiveActivity : AppCompatActivity() {
             kinescopePlayer.play()
         }) {
             it?.printStackTrace()
+            if (it is KinescopeDrmNotSupportedException) {
+                runOnUiThread { Toast.makeText(this, it.message, Toast.LENGTH_LONG).show() }
+            }
         }
     }
 
