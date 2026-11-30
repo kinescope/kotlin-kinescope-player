@@ -10,7 +10,7 @@ The SDK uses **two separate API layers**. Choose the one that matches your use c
 | **Player / demo / templates** | `KinescopeApiHelper` via `KinescopeApiConfig.createApiHelper(apiKey)` | No — built into the SDK | [README — Dashboard REST API](../README.md) |
 | **Single video playback** | `KinescopeFetch` via `KinescopeVideoPlayer.loadVideo()` | No — built into the SDK | [README — Quick start](../README.md) |
 
-> For **Playlist test**, **Custom Player test**, and player templates you only need `KinescopeApiHelper` and your API key in `KinescopeDemoConfig` — not `KinescopeVideoProvider`.
+> For **Playlist test**, **Custom Player test**, and player templates you only need `KinescopeApiHelper` and your API token (in the demo app it is entered on the main screen) — not `KinescopeVideoProvider`.
 
 ---
 

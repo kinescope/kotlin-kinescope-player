@@ -27,8 +27,23 @@ data class KinescopeVideo(
     @Json(name = "drm") val drm: KinescopeVideoDrm? = null,
 ) : Serializable {
 
+    /**
+     * Live broadcast, also while it has not started yet: `type == "live"` or a `live` block.
+     * The metadata may report `type = "vod"` for a running broadcast, so `live` is checked too.
+     */
     val isLive: Boolean
-        get() = type == TYPE_LIVE
+        get() = type == TYPE_LIVE || live != null
+
+    /** Widevine license URL from the metadata (`drm.widevine.licenseUrl`), `null` when blank. */
+    val widevineLicenseUrl: String?
+        get() = drm?.widevine?.licenseUrl?.trim()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * Plays over HLS with Widevine: no DASH link, an HLS link and a license URL — protected live
+     * broadcasts are HLS-only. Such streams use `cbcs` encryption, supported from Android 7.1 (API 25).
+     */
+    val requiresHlsWidevine: Boolean
+        get() = dashLink.isNullOrEmpty() && !hlsLink.isNullOrEmpty() && widevineLicenseUrl != null
 
     companion object {
         private const val TYPE_LIVE = "live"

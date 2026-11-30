@@ -2180,6 +2180,11 @@ class KinescopePlayerView @JvmOverloads constructor(
             return false
         }
         val player = localExoPlayer ?: return false
+        if (player.mediaItemCount == 0) {
+            // Nothing loaded yet (e.g. a playlist before the first pick or a live screen
+            // before an ID is entered): keep the poster without an endless spinner.
+            return false
+        }
         if (!hasStartedPlayback && !isLiveState) {
             // Vimeo's loading pattern: the spinner doubles as the loading
             // indicator over whatever the band shows (black, then the poster)

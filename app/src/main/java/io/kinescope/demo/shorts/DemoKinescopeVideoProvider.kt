@@ -35,7 +35,7 @@ import okhttp3.Request
 @OptIn(InternalSerializationApi::class)
 class DemoKinescopeVideoProvider(
     context: Context,
-    private val apiKey: String = KinescopeDemoConfig.API_KEY,
+    private val apiKey: String = KinescopeDemoConfig.apiKey,
     private val drmAuthToken: String? = null,
     private val referer: String = "https://kinescope.io/",
 ) : KinescopeVideoProvider {

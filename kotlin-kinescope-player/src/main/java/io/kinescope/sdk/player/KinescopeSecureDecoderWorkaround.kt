@@ -13,11 +13,17 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
  * For video we prefer a non-secure decoder list (CDM still decrypts when allowed) and
  * keep secure codecs as fallback; [DefaultRenderersFactory.setEnableDecoderFallback]
  * then recovers when the first codec fails to start.
+ *
+ * With `preferSecure` returning `true` (protected live / HLS) the order is reversed: the secure
+ * decoder renders to a protected surface, so screenshots and screen recording show black.
  */
 @OptIn(UnstableApi::class)
 object KinescopeSecureDecoderWorkaround {
 
-    val mediaCodecSelector: MediaCodecSelector = object : MediaCodecSelector {
+    val mediaCodecSelector: MediaCodecSelector = selector { false }
+
+    /** Video decoder order: secure first while [preferSecure] returns `true`, else non-secure first. */
+    fun selector(preferSecure: () -> Boolean): MediaCodecSelector = object : MediaCodecSelector {
         override fun getDecoderInfos(
             mimeType: String,
             requiresSecureDecoder: Boolean,
@@ -43,13 +49,23 @@ object KinescopeSecureDecoderWorkaround {
                 /* requiresSecureDecoder= */ true,
                 requiresTunnelingDecoder,
             )
+            if (preferSecure()) {
+                // Protected output: secure decoder first, non-secure only if it fails to start.
+                return mergeDecoderInfos(preferred = secure, fallback = clear)
+            }
             // Non-secure first (Shorts behaviour), then secure as fallback candidates.
             return mergeDecoderInfos(preferred = clear, fallback = secure)
         }
     }
 
-    fun applyTo(factory: DefaultRenderersFactory): DefaultRenderersFactory {
-        factory.setMediaCodecSelector(mediaCodecSelector)
+    fun applyTo(factory: DefaultRenderersFactory): DefaultRenderersFactory =
+        applyTo(factory) { false }
+
+    fun applyTo(
+        factory: DefaultRenderersFactory,
+        preferSecure: () -> Boolean,
+    ): DefaultRenderersFactory {
+        factory.setMediaCodecSelector(selector(preferSecure))
         factory.setEnableDecoderFallback(true)
         return factory
     }

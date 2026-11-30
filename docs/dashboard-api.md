@@ -1,6 +1,12 @@
-# Dashboard REST API (player templates)
+# Kinescope API (`KinescopeApiHelper`)
 
-Use `KinescopeApiConfig.createApiHelper` to access `api.kinescope.io`. Pass your project API key from the [Kinescope dashboard](https://kinescope.io/).
+Player templates (saved player settings) and the video list of your project.
+
+A player template is a set of player settings saved in your Kinescope account: controls, colours, autoplay, menus and so on. The SDK can list, create, update and delete templates and apply one to `KinescopePlayerOptions`, so all your apps use the same look. Templates cover part of the options — settings that exist only in the SDK (for example `drmAuthToken`, `externalId`) are set in code.
+
+The SDK also gets the list of videos in your project (`getAllVideos`).
+
+Both use the Kinescope REST API (`api.kinescope.io`) through `KinescopeApiConfig.createApiHelper`. Pass your project API key from the [Kinescope dashboard](https://kinescope.io/).
 
 ```kotlin
 import io.kinescope.sdk.api.KinescopeApiConfig

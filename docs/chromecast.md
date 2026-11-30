@@ -2,7 +2,7 @@
 
 Cast uses the Kinescope custom receiver (`KinescopeCastOptionsProvider` is merged from the library manifest). Requires Google Play services on the device.
 
-**Android TV as receiver** (SHIELD, Chromecast built-in TVs, Cast-enabled boxes): see [Android TV](android-tv.md).
+**Casting to Android TV** (SHIELD, TVs with Chromecast built-in, Cast-enabled boxes) works the same way; TV-specific requirements and issues: [Google Cast on Android TV](android-tv.md).
 
 ## `KinescopeCastSession`
 

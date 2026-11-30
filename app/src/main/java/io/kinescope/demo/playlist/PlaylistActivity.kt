@@ -36,6 +36,7 @@ class PlaylistActivity : AppCompatActivity() {
     }
 
     private var isVideoFullscreen = false
+    private var hasAutoStartedFirstVideo = false
     private lateinit var videosAdapter: VideosAdapter
     private lateinit var playlistProgressView: TextView
     private lateinit var pipSession: KinescopePictureInPictureSession
@@ -109,6 +110,11 @@ class PlaylistActivity : AppCompatActivity() {
 
         viewModel.allVideos.observe(this) { videos ->
             videosAdapter.updateData(videos)
+            // Start the first video as soon as the list arrives, instead of an empty player.
+            if (!hasAutoStartedFirstVideo && videos.isNotEmpty()) {
+                hasAutoStartedFirstVideo = true
+                playVideo(videos.first().id)
+            }
         }
         viewModel.getAllVideos()
     }

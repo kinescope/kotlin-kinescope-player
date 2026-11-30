@@ -1,15 +1,42 @@
 package io.kinescope.demo
 
+import android.content.Context
+
 /**
  * Demo app settings and sample content IDs.
  *
- * Replace values with your Kinescope API token and video IDs from your project
- * before running the demo screens.
+ * The Kinescope API token is not stored in the code: enter it on the main screen
+ * (button "Enter API key"). It is saved on the device only. Replace video IDs with
+ * your own if needed.
  */
 object KinescopeDemoConfig {
 
-    /** Kinescope API token (Dashboard API, playlist, offline downloads). */
-    const val API_KEY = "bc50167b-e868-47e4-a55c-07208ef15b22"
+    private const val PREFS_NAME = "kinescope_demo"
+    private const val PREF_TOKEN = "api_token"
+
+    /**
+     * Kinescope API token (Dashboard API: playlist, custom player templates, Shorts,
+     * offline downloads). Empty until the user enters it on the main screen.
+     */
+    @Volatile
+    var apiKey: String = ""
+        private set
+
+    val hasApiKey: Boolean get() = apiKey.isNotBlank()
+
+    /** Reads the saved token. Called once from `Application.onCreate`. */
+    fun loadApiKey(context: Context) {
+        apiKey = prefs(context).getString(PREF_TOKEN, null).orEmpty()
+    }
+
+    /** Saves the token entered by the user (blank value clears it). */
+    fun saveApiKey(context: Context, value: String) {
+        apiKey = value.trim()
+        prefs(context).edit().putString(PREF_TOKEN, apiKey).apply()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Shorts feed filter — Dashboard `project_id`. Null = no filter (do not use ""). */
     val PROJECT_ID: String? = null
@@ -34,8 +61,4 @@ object KinescopeDemoConfig {
 
     /** Default live stream ID when the Live test input is empty. */
     const val DEFAULT_LIVE_ID = "aLJgR9TJfe2EUBejpH5Fuo"
-
-    /** Widevine license URL for a VOD video ID (`token=` suffix uses [API_KEY]). */
-    fun widevineLicenseUrl(videoId: String): String =
-        "https://license.kinescope.io/v1/vod/$videoId/acquire/widevine?token=$API_KEY"
 }

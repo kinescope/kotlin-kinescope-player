@@ -1,82 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/white"
-    android:focusable="true"
-    android:keepScreenOn="true"
+    android:orientation="vertical"
     tools:context=".MainActivity">
 
+    <include layout="@layout/view_demo_app_header" />
+
     <ScrollView
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingBottom="24dp">
 
         <LinearLayout
-            android:id="@+id/main_buttons_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:gravity="center"
             android:orientation="vertical"
-            android:paddingTop="24dp"
-            android:paddingBottom="24dp">
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_playlist"
-                style="@style/DemoAccentButton"
-                android:text="Playlist test" />
+            <!-- API key status -->
+            <LinearLayout
+                android:id="@+id/api_key_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_main_menu_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_subtitles"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="Subtitles test" />
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_chapters"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="Chapters test" />
+                    <TextView
+                        android:id="@+id/tv_api_key_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/playlist_text_primary"
+                        android:textSize="15sp"
+                        tools:text="API key: not set" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_drm_viewing"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="DRM viewing" />
+                    <TextView
+                        android:id="@+id/tv_api_key_hint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/playlist_text_secondary"
+                        android:textSize="13sp"
+                        tools:text="Needed for screens marked API" />
+                </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_custom_player"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="@string/custom_player_title" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_api_key"
+                    style="@style/DemoAccentButton"
+                    android:layout_width="wrap_content"
+                    android:layout_marginStart="12dp"
+                    tools:text="Enter" />
+            </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_live"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="Live test" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_shorts"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="Shorts" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_offline_drm"
-                style="@style/DemoAccentButton"
-                android:layout_marginTop="25dp"
-                android:text="Saved videos" />
+            <LinearLayout
+                android:id="@+id/main_menu_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
     </ScrollView>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <TextView
+        android:id="@+id/tv_sdk_version"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp"
+        android:textColor="@color/playlist_text_secondary"
+        android:textSize="12sp"
+        tools:text="Kinescope Android SDK" />
+</LinearLayout>

@@ -1,32 +1,65 @@
 # Changelog
 
+## [0.1.23] — 30.11.2026
+
+### Fixed
+- **Protected live broadcasts (Widevine over HLS)** — the player now attaches the Widevine license from the metadata (`drm.widevine.licenseUrl`) to HLS. Before, HLS was opened without DRM, so encrypted live broadcasts (HLS-only) did not play. DASH is unchanged. Needs Android 7.1 (API 25)+: protected HLS uses `cbcs`. See [Live — Protected live](docs/live.md)
+- **`KinescopeVideo.isLive`** — also `true` when the metadata has a `live` block (the server can report `type = "vod"` for a running broadcast). Fixes Chromecast stream type for broadcasts and keeps `startTime` from seeking in a broadcast
+
+### Added
+- `KinescopeDrmNotSupportedException` — passed to `loadVideo` `onFailed` when protected HLS cannot play on the device (below Android 7.1); `KinescopeVideoPlayer.isHlsWidevineSupported()` to check in advance
+- `KinescopeVideo.widevineLicenseUrl`, `KinescopeVideo.requiresHlsWidevine`
+
+### Demo app
+- **API token is entered in the app** — the token is no longer stored in the code: enter it on the main screen, it is saved on the device only. Screens that call the Kinescope API ask for it on first open
+- **New main menu** — screens grouped into sections with short descriptions, API token status and SDK version
+- **Live** shows a message when the device cannot play protected live (below Android 7.1)
+
+### Known limitations
+- Live broadcasts with `free` protection (ClearKey / `SAMPLE-AES` + `identity`) are not supported by Media3 and do not play
+
 ## [0.1.22] — 26.11.2026
 
-> **Breaking changes — update your code when upgrading to 0.1.22**
->
-> **1. Download and DRM classes moved to `io.kinescope.sdk.download`.** The DRM classes below are only for **offline** downloads (PSSH, offline license, `keySetId`), so they live next to `DownloadVideoOffline`. Online DRM playback needs no code and did not change. Change the imports:
->
-> | Class | Was (≤ 0.1.21) | Now (0.1.22) |
-> |-------|----------------|--------------|
-> | `VideoDownloadManager` | `io.kinescope.sdk.shorts.download` | `io.kinescope.sdk.download` |
-> | `VideoDownloadService` | `io.kinescope.sdk.shorts.download` | `io.kinescope.sdk.download` |
-> | `OfflineDownloadQualityHelper` | `io.kinescope.sdk.shorts.download` | `io.kinescope.sdk.download` |
-> | `DrmHelper` | `io.kinescope.sdk.shorts.drm` | `io.kinescope.sdk.download` |
-> | `DrmConfigurator` | `io.kinescope.sdk.shorts.drm` | `io.kinescope.sdk.download` |
-> | `DrmContentProtection` | `io.kinescope.sdk.shorts.drm` | `io.kinescope.sdk.download` |
->
-> `DrmHelper` is now generic: `DrmHelper(...)` → `DrmHelper<YourMetadata>(...)`. For downloads pass `io.kinescope.sdk.download.DrmContentProtection` to `DrmConfigurator` (Shorts keeps its own `io.kinescope.sdk.shorts.drm.DrmContentProtection` for online playback only). Storage did not change, so existing downloads and offline licenses keep working.
->
-> **2. Shorts is a separate dependency.** `kotlin-kinescope-player` no longer includes Shorts. If you use the Shorts feed, add `implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.22'`.
->
-> **3. Only if your app uses Shorts: remove the Shorts offline code.** Shorts has no offline downloads any more, so this code no longer compiles:
->
-> - the `getOfflinePlayerActivityIntent(...)` override in your `ActivityProvider` — keep only `getMainActivityIntent()` and `pauseCurrentPlayer()`
-> - `KinescopeUiConfig.showOfflineButton`, `showSavedVideosButton`, `offlineButtonIconResId`, `savedVideosButtonIconResId`, `downloadNotificationIconResId`
-> - `NotificationHelper` and imports from `io.kinescope.sdk.shorts.download` / `io.kinescope.sdk.shorts.drm` (except `DrmContentProtection`)
-> - the offline player Activity you opened from the Shorts feed, if it was only used for that
->
-> To keep offline video, download it with the player artifact — see [Offline downloads](docs/offline-downloads.md). Apps that use only the player skip this step.
+### Breaking changes
+
+> [!WARNING]
+> Update your code when upgrading to 0.1.22. Apps that use only the player and do not download video need no changes.
+
+**1. Download and DRM classes moved to `io.kinescope.sdk.download`.** The DRM classes are only for **offline** downloads (PSSH, offline license, `keySetId`), so they live next to `DownloadVideoOffline`. Online DRM playback needs no code and did not change.
+
+| Old package (≤ 0.1.21) | Classes | New package (0.1.22) |
+|---|---|---|
+| `io.kinescope.sdk.shorts.download` | `VideoDownloadManager`, `VideoDownloadService`, `OfflineDownloadQualityHelper` | **`io.kinescope.sdk.download`** |
+| `io.kinescope.sdk.shorts.drm` | `DrmHelper`, `DrmConfigurator`, `DrmContentProtection` | **`io.kinescope.sdk.download`** |
+
+```diff
+- import io.kinescope.sdk.shorts.download.VideoDownloadManager
+- import io.kinescope.sdk.shorts.drm.DrmConfigurator
+- import io.kinescope.sdk.shorts.drm.DrmHelper
++ import io.kinescope.sdk.download.VideoDownloadManager
++ import io.kinescope.sdk.download.DrmConfigurator
++ import io.kinescope.sdk.download.DrmHelper
+
+- val drmHelper = DrmHelper(context, drmConfigurator) { video, pssh -> }
++ val drmHelper = DrmHelper<YourMetadata>(context, drmConfigurator) { video, pssh -> }
+```
+
+For downloads pass `io.kinescope.sdk.download.DrmContentProtection` to `DrmConfigurator` (Shorts keeps its own `io.kinescope.sdk.shorts.drm.DrmContentProtection` for online playback only). Storage did not change, so existing downloads and offline licenses keep working.
+
+**2. Shorts is a separate dependency.** `kotlin-kinescope-player` no longer includes Shorts. If you use the Shorts feed, add:
+
+```groovy
+implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.22'
+```
+
+**3. Only if your app uses Shorts: remove the Shorts offline code.** Shorts has no offline downloads any more, so this code no longer compiles:
+
+- the `getOfflinePlayerActivityIntent(...)` override in your `ActivityProvider` — keep only `getMainActivityIntent()` and `pauseCurrentPlayer()`
+- `KinescopeUiConfig.showOfflineButton`, `showSavedVideosButton`, `offlineButtonIconResId`, `savedVideosButtonIconResId`, `downloadNotificationIconResId`
+- `NotificationHelper` and imports from `io.kinescope.sdk.shorts.download` / `io.kinescope.sdk.shorts.drm` (except `DrmContentProtection`)
+- the offline player Activity you opened from the Shorts feed, if it was only used for that
+
+To keep offline video, download it with the player artifact — see [Offline downloads](docs/offline-downloads.md).
 
 ### Added
 - **Watermark from the server** — the player reads `sdk.watermark` from the video JSON and draws it over the video: text, `mode` (`random` — jumps around the frame, `stripes` — diagonal rows), `scale`, `display_timeout` (show/hide blinking) and `color` (`#RRGGBBAA`). Set it up in the Kinescope dashboard; no code needed. See [Customization — Watermark](docs/customization.md)

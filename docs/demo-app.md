@@ -6,12 +6,12 @@ The demo is **not** published to Maven Central; clone the repo and build locally
 
 ## Configuration
 
-**1.** Set your Kinescope API key and sample video IDs in [`KinescopeDemoConfig`](../app/src/main/java/io/kinescope/demo/KinescopeDemoConfig.kt):
+**1. API token.** The token is not stored in the code. Enter it on the main screen (**Enter** in the API token card); it is saved on the device only (`SharedPreferences`) and available as `KinescopeDemoConfig.apiKey`. Screens marked **API** (Playlist, Shorts, Custom Player) ask for it on first open. Create a token in the [Kinescope dashboard](https://kinescope.io/).
+
+**2. Sample video IDs and Shorts filters** — in [`KinescopeDemoConfig`](../app/src/main/java/io/kinescope/demo/KinescopeDemoConfig.kt):
 
 ```kotlin
 object KinescopeDemoConfig {
-    const val API_KEY = "your-api-key"
-
     // Shorts feed filters (passed to GET /v1/videos)
     val PROJECT_ID: String? = null          // null = all projects in the token workspace
     val FOLDER_ID: String? = null           // null = any folder
@@ -25,7 +25,7 @@ object KinescopeDemoConfig {
 }
 ```
 
-The API key is also appended to Widevine license URLs for offline downloads.
+The API token is also appended to Widevine license URLs for offline downloads.
 
 **Client / production Shorts** use SDK [`KinescopeShortsConfig`](../kotlin-kinescope-shorts/library/src/main/java/io/kinescope/sdk/shorts/KinescopeShortsConfig.kt) (`io.kinescope.sdk.shorts`) — not this demo object.
 
@@ -61,25 +61,25 @@ Install on a connected device:
 
 ## Launcher screens
 
-[`MainActivity`](../app/src/main/java/io/kinescope/demo/MainActivity.kt) opens the menu with these entries:
+[`MainActivity`](../app/src/main/java/io/kinescope/demo/MainActivity.kt) opens the menu: the API token card on top, then screens grouped into sections. Screens marked **API** need the token.
 
-| Screen | Activity | What it demonstrates | Related docs |
-|--------|----------|----------------------|--------------|
-| **Playlist test** | `PlaylistActivity` | Video list from Dashboard API, `KinescopePlayerView` with template options, fullscreen, PiP, Chromecast | [quick-start.md](quick-start.md), [chromecast.md](chromecast.md), [picture-in-picture.md](picture-in-picture.md) |
-| **Subtitles test** | `SubtitlesActivity` | Subtitles, captions search, appearance | [subtitles-and-settings.md](subtitles-and-settings.md) |
-| **Chapters test** | `ChaptersActivity` | Chapters icon + seek markers; subtitles on (`setShowSubtitles(true)`) | [player-chrome.md](player-chrome.md) · [subtitles-and-settings.md](subtitles-and-settings.md) · [settings-menu.md — Chapters](settings-menu.md) |
-| **DRM viewing** | `DrmViewingActivity` | Online Widevine-protected VOD playback | [offline-downloads.md](offline-downloads.md) |
-| **Custom Player test** | `CustomPlayerActivity` | `KinescopePlayerOptions` toggles, quality/preload, Dashboard API — list/create/update/delete player templates | [player-options.md](player-options.md), [dashboard-api.md](dashboard-api.md) |
-| **Live test** | `LiveActivity` | Live stream playback and live-specific UI | [live.md](live.md) |
-| **Shorts** | `ShortsActivity` | Vertical feed (`ViewPager2`), progressive provider-backed load via `DemoKinescopeVideoProvider` (`PROJECT_ID` / `FOLDER_ID` / `SHORTS_FEED_LIMIT`) | [../kotlin-kinescope-shorts/LIBRARY_USAGE_GUIDE.md](../kotlin-kinescope-shorts/LIBRARY_USAGE_GUIDE.md), [../kotlin-kinescope-shorts/API_USAGE_GUIDE.md](../kotlin-kinescope-shorts/API_USAGE_GUIDE.md) |
-| **Offline viewing** | `OfflineDrmDemoActivity` | HLS download with Widevine offline license, download list, offline playback | [offline-downloads.md](offline-downloads.md) |
+| Section | Screen | Activity | What it demonstrates | Related docs |
+|---------|--------|----------|----------------------|--------------|
+| Playback | **Playlist** · API | `PlaylistActivity` | Video list from the Kinescope API, first video starts automatically; `KinescopePlayerView` with template options, fullscreen, PiP, Chromecast | [quick-start.md](quick-start.md), [chromecast.md](chromecast.md), [picture-in-picture.md](picture-in-picture.md) |
+| Playback | **Shorts** · API | `ShortsActivity` | Vertical feed (`ViewPager2`), progressive provider-backed load via `DemoKinescopeVideoProvider` (`PROJECT_ID` / `FOLDER_ID` / `SHORTS_FEED_LIMIT`) | [../kotlin-kinescope-shorts/LIBRARY_USAGE_GUIDE.md](../kotlin-kinescope-shorts/LIBRARY_USAGE_GUIDE.md), [../kotlin-kinescope-shorts/API_USAGE_GUIDE.md](../kotlin-kinescope-shorts/API_USAGE_GUIDE.md) |
+| Playback | **Live** | `LiveActivity` | Live stream by ID, live UI, protected live (DRM) | [live.md](live.md) |
+| Player features | **Subtitles** | `SubtitlesActivity` | Subtitles, captions search, appearance | [subtitles-and-settings.md](subtitles-and-settings.md) |
+| Player features | **Chapters** | `ChaptersActivity` | Chapters icon + seek markers; subtitles on (`setShowSubtitles(true)`) | [player-chrome.md](player-chrome.md) · [subtitles-and-settings.md](subtitles-and-settings.md) · [settings-menu.md — Chapters](settings-menu.md) |
+| Player features | **Custom Player** · API | `CustomPlayerActivity` | `KinescopePlayerOptions` toggles, quality/preload, Kinescope API — list/create/update/delete player templates | [player-options.md](player-options.md), [dashboard-api.md](dashboard-api.md) |
+| Protected content | **DRM** | `DrmViewingActivity` | Online Widevine-protected VOD playback | [offline-downloads.md](offline-downloads.md) |
+| Protected content | **Saved videos** | `OfflineDrmDemoActivity` | HLS download with Widevine offline license, download list, offline playback | [offline-downloads.md](offline-downloads.md) |
 
 ## Module layout
 
 ```
 app/src/main/java/io/kinescope/demo/
-├── MainActivity.kt              # launcher menu
-├── KinescopeDemoConfig.kt       # API key, Shorts filters/limit, video IDs
+├── MainActivity.kt              # launcher menu + API token input
+├── KinescopeDemoConfig.kt       # API token (entered in the app), Shorts filters/limit, video IDs
 ├── application/                 # Application + KinescopeApiHelper
 ├── playlist/                    # playlist + Cast + PiP
 ├── subtitles/

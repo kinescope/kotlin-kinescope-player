@@ -3,6 +3,7 @@ package io.kinescope.sdk.player
 import android.app.Activity
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -55,6 +56,14 @@ class KinescopeVideoPlayer(
     private var resumeOnStart = false
     private var playerHost: KinescopePlayerHost? = null
 
+    /**
+     * `true` while a protected HLS video (live broadcast) is loaded: the secure video decoder is
+     * used first, so the picture cannot be screenshotted or screen-recorded. Read on the playback
+     * thread when a decoder is created.
+     */
+    @Volatile
+    private var preferSecureVideoDecoder = false
+
     // Declared before init: init adds it to the player.
     private val autopauseListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -69,7 +78,7 @@ class KinescopeVideoPlayer(
         } else {
             androidx.media3.exoplayer.DefaultRenderersFactory(context)
         }
-        KinescopeSecureDecoderWorkaround.applyTo(renderersFactory)
+        KinescopeSecureDecoderWorkaround.applyTo(renderersFactory) { preferSecureVideoDecoder }
 
         val playerBuilder = ExoPlayer.Builder(context)
             .setTrackSelector(DefaultTrackSelector(context, AdaptiveTrackSelection.Factory()))
@@ -123,6 +132,7 @@ class KinescopeVideoPlayer(
         val mediaSource = when {
             kinescopeVideo.dashLink.isNullOrEmpty().not() -> {
                 source = kinescopeVideo.dashLink.orEmpty()
+                preferSecureVideoDecoder = false
                 if (getShowSubtitles() && kinescopeVideo.subtitles.isNotEmpty()) {
                     KinescopeSubtitleMediaSources.createDashWithSideloadedSubtitles(
                         video = kinescopeVideo,
@@ -138,9 +148,11 @@ class KinescopeVideoPlayer(
 
             kinescopeVideo.hlsLink.isNullOrEmpty().not() -> {
                 source = kinescopeVideo.hlsLink.orEmpty()
+                preferSecureVideoDecoder = kinescopeVideo.widevineLicenseUrl != null
                 HlsMediaSource.Factory(DefaultHttpDataSource.Factory().setUserAgent(mediaUserAgent))
                     .setLoadErrorHandlingPolicy(KinescopeErrorHandlingPolicy())
-                    .createMediaSource(MediaItem.fromUri(kinescopeVideo.hlsLink.orEmpty()))
+                    .setExtractorFactory(KinescopeHlsExtractorFactory())
+                    .createMediaSource(hlsMediaItem(kinescopeVideo))
             }
 
             else -> return
@@ -167,6 +179,23 @@ class KinescopeVideoPlayer(
     }
 
     /**
+     * HLS item. With a Widevine license URL in the metadata (protected live, HLS-only video)
+     * the DRM configuration is attached — without it Media3 cannot open encrypted tracks.
+     */
+    private fun hlsMediaItem(video: KinescopeVideo): MediaItem {
+        val builder = MediaItem.Builder().setUri(video.hlsLink.orEmpty())
+        video.widevineLicenseUrl?.let { licenseUrl ->
+            builder.setDrmConfiguration(
+                MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID)
+                    .setLicenseUri(licenseUrl)
+                    .setMultiSession(true)
+                    .build(),
+            )
+        }
+        return builder.build()
+    }
+
+    /**
      * Plays a local or progressive media URI (for example `content://`, `file://`, or a
      * progressive HTTP URL) without loading a Kinescope media id.
      *
@@ -177,6 +206,7 @@ class KinescopeVideoPlayer(
      */
     fun setLocalSource(uri: Uri, autoplay: Boolean = false) {
         currentKinescopeVideo = null
+        preferSecureVideoDecoder = false
         onSourceChanged?.invoke(uri.toString(), null)
         exoPlayer?.setMediaItem(MediaItem.fromUri(uri))
         applyPlaybackOptions()
@@ -339,6 +369,15 @@ class KinescopeVideoPlayer(
             ) {
                 if (response.isSuccessful) {
                     val video = response.body()!!
+                    if (video.requiresHlsWidevine && !isHlsWidevineSupported()) {
+                        val error = KinescopeDrmNotSupportedException(
+                            "Protected HLS (Widevine cbcs) needs Android 7.1 (API " +
+                                "$MIN_SDK_HLS_WIDEVINE) or newer, device has API ${Build.VERSION.SDK_INT}",
+                        )
+                        KinescopeLogger.log(KinescopeLoggerLevel.PLAYER, error.message.orEmpty())
+                        onFailed?.invoke(error)
+                        return
+                    }
                     setVideo(video)
                     if (kinescopePlayerOptions.autoplay) {
                         play()
@@ -496,6 +535,13 @@ class KinescopeVideoPlayer(
     }
 
     companion object {
+        /** Widevine with `cbcs` (protected HLS, live broadcasts) works from Android 7.1. */
+        const val MIN_SDK_HLS_WIDEVINE = Build.VERSION_CODES.N_MR1
+
+        /** `false` on Android 5.0–7.0: protected HLS cannot be played there. */
+        @JvmStatic
+        fun isHlsWidevineSupported(): Boolean = Build.VERSION.SDK_INT >= MIN_SDK_HLS_WIDEVINE
+
         /** Live players, for [KinescopePlayerOptions.autopause]. Main thread only. */
         private val autopausePlayers = mutableListOf<WeakReference<KinescopeVideoPlayer>>()
 

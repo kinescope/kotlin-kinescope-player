@@ -13,11 +13,11 @@ Since 0.1.22 Shorts is a separate artifact. It does **not** include the full pla
 ```groovy
 // build.gradle
 dependencies {
-    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.22'
+    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23'
 }
 ```
 
-Need the full player (`KinescopePlayerView`) or offline downloads with DRM as well? Add `io.kinescope:kotlin-kinescope-player:0.1.22` next to it — see [installation.md](../docs/installation.md).
+Need the full player (`KinescopePlayerView`) or offline downloads with DRM as well? Add `io.kinescope:kotlin-kinescope-player:0.1.23` next to it — see [installation.md](../docs/installation.md).
 
 Maven Central is recommended. **JitPack is no longer supported** for new apps; legacy `com.github.kinescope:…` pins are documented in [installation.md](../docs/installation.md#legacy--jitpack-unsupported).
 ---
