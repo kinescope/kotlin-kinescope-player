@@ -6,7 +6,7 @@ Android SDK for [Kinescope](https://kinescope.io/) video: player with offline do
 
 - **DRM (Widevine)** — DRM videos from Kinescope play out of the box, no extra code. Works for VOD and protected live broadcasts (live needs Android 7.1+).
 - **Downloads, DRM included** — save a video in the chosen quality and watch it without internet. DRM videos get an offline Widevine license, so they stay protected offline. See [Offline downloads](docs/offline-downloads.md).
-- **VOD and live** — HLS and DASH, live broadcasts with a waiting cover and start date.
+- **Live broadcasts** with a waiting cover and start date.
 
 ## Installation
 
@@ -44,7 +44,7 @@ Published on **Maven Central** (`io.kinescope`). See [docs/installation.md](docs
 | Fullscreen | [docs/fullscreen.md](docs/fullscreen.md) |
 | Picture-in-Picture | [docs/picture-in-picture.md](docs/picture-in-picture.md) |
 | Chromecast | [docs/chromecast.md](docs/chromecast.md) |
-| Android TV (Cast to TV) | [docs/android-tv.md](docs/android-tv.md) |
+| Google Cast on Android TV | [docs/android-tv.md](docs/android-tv.md) |
 | **Player chrome** (icons, seek bar, gestures) | [docs/player-chrome.md](docs/player-chrome.md) |
 | **Settings menu** (gear → Quality, Speed, Audio…) | [docs/settings-menu.md](docs/settings-menu.md) |
 | Subtitles & captions search | [docs/subtitles-and-settings.md](docs/subtitles-and-settings.md) |
