@@ -22,6 +22,7 @@ import androidx.media3.exoplayer.drm.DrmSessionManager
 import androidx.media3.exoplayer.dash.DashChunkSource
 import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.DefaultDashChunkSource
+import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.trackselection.AdaptiveTrackSelection
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -112,7 +113,7 @@ class KinescopeVideoPlayer(
         exoPlayer?.let { KinescopeHdrHelper.configure(it, context, kinescopePlayerOptions.hdrToneMapping) }
     }
 
-    private fun getDashMediaSource(videoBuilder: MediaItem.Builder): DashMediaSource {
+    private fun getDashMediaSource(dashLink: String): DashMediaSource {
         val headers: MutableMap<String, String> = HashMap()
         headers["Origin"] = "*/*"
         headers["x-drm-type"] = "widevine"
@@ -131,12 +132,16 @@ class KinescopeVideoPlayer(
             defaultHttpDataSourceFactory
         )
 
-        return DashMediaSource.Factory(dashChunkSourceFactory, defaultHttpDataSourceFactory)
+        val manifestUri = Uri.parse(dashLink)
+        val manifestDataSourceFactory =
+            KinescopeManifestPrefetchDataSourceFactory(defaultHttpDataSourceFactory, manifestUri)
+
+        return DashMediaSource.Factory(dashChunkSourceFactory, manifestDataSourceFactory)
             .setDrmSessionManagerProvider(drmSessionManagerProvider)
             .setManifestParser(KinescopeDashManifestParser())
             .setLoadErrorHandlingPolicy(KinescopeErrorHandlingPolicy())
             .createMediaSource(
-                videoBuilder
+                MediaItem.Builder().setUri(manifestUri)
                     .applyKinescopeWidevineDrm()
                     .setMimeType(MimeTypes.APPLICATION_MPD)
                     .setTag(null)
@@ -161,16 +166,19 @@ class KinescopeVideoPlayer(
                         drmSessionManagerProvider = drmSessionManagerProvider,
                     )
                 } else {
-                    getDashMediaSource(
-                        MediaItem.Builder().setUri(Uri.parse(kinescopeVideo.dashLink)),
-                    )
+                    getDashMediaSource(kinescopeVideo.dashLink.orEmpty())
                 }
             }
 
             kinescopeVideo.hlsLink.isNullOrEmpty().not() -> {
                 source = kinescopeVideo.hlsLink.orEmpty()
                 preferSecureVideoDecoder = kinescopeVideo.widevineLicenseUrl != null
-                HlsMediaSource.Factory(DefaultHttpDataSource.Factory().setUserAgent(mediaUserAgent))
+                HlsMediaSource.Factory(
+                    KinescopeManifestPrefetchDataSourceFactory(
+                        DefaultHttpDataSource.Factory().setUserAgent(mediaUserAgent),
+                        Uri.parse(source),
+                    ),
+                )
                     .setDrmSessionManagerProvider(drmSessionManagerProvider)
                     .setLoadErrorHandlingPolicy(KinescopeErrorHandlingPolicy())
                     .setExtractorFactory(KinescopeHlsExtractorFactory())
@@ -253,11 +261,20 @@ class KinescopeVideoPlayer(
     private fun maybePreacquireDrmSession() {
         if (drmPreacquireAttempted) return
         val player = exoPlayer ?: return
-        val manifest = player.currentManifest as? DashManifest ?: return
+        val manifest = player.currentManifest ?: return
         val mediaItem = player.currentMediaItem ?: return
         if (mediaItem.localConfiguration?.drmConfiguration == null) return
-        drmPreacquireAttempted = true
-        val format = protectedFormatOf(manifest) ?: return
+        val format = when (manifest) {
+            is DashManifest -> {
+                drmPreacquireAttempted = true
+                protectedFormatOf(manifest)
+            }
+            is HlsManifest -> {
+                drmPreacquireAttempted = true
+                protectedFormatOf(manifest)
+            }
+            else -> null
+        } ?: return
         preacquiredDrmSession = runCatching {
             drmSessionManagerProvider.get(mediaItem).preacquireSession(null, format)
         }.onFailure {
@@ -278,6 +295,17 @@ class KinescopeVideoPlayer(
             }
         }
         return fallback
+    }
+
+    private fun protectedFormatOf(manifest: HlsManifest): Format? {
+        val drmInitData = manifest.mediaPlaylist.segments
+            .firstNotNullOfOrNull { it.drmInitData }
+            ?: manifest.multivariantPlaylist.sessionKeyDrmInitData.firstOrNull()
+            ?: return null
+        return Format.Builder()
+            .setSampleMimeType(MimeTypes.VIDEO_H264)
+            .setDrmInitData(drmInitData)
+            .build()
     }
 
     private fun releasePreacquiredDrmSession() {

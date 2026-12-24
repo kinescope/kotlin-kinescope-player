@@ -35,13 +35,17 @@ internal object KinescopeSubtitleMediaSources {
     val dashChunkSourceFactory: DashChunkSource.Factory =
         DefaultDashChunkSource.Factory(httpFactory)
 
-    return DashMediaSource.Factory(dashChunkSourceFactory, httpFactory)
+    val manifestUri = Uri.parse(dashLink)
+    return DashMediaSource.Factory(
+        dashChunkSourceFactory,
+        KinescopeManifestPrefetchDataSourceFactory(httpFactory, manifestUri),
+    )
         .apply { drmSessionManagerProvider?.let { setDrmSessionManagerProvider(it) } }
         .setManifestParser(KinescopeDashManifestParser())
         .setLoadErrorHandlingPolicy(KinescopeErrorHandlingPolicy())
         .createMediaSource(
             MediaItem.Builder()
-                .setUri(Uri.parse(dashLink))
+                .setUri(manifestUri)
                 .applyKinescopeWidevineDrm()
                 .setMimeType(MimeTypes.APPLICATION_MPD)
                 .build(),
