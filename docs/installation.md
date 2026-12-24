@@ -21,10 +21,10 @@ dependencyResolutionManagement {
 ```groovy
 dependencies {
     // Player (+ offline downloads, DRM, Cast)
-    implementation 'io.kinescope:kotlin-kinescope-player:0.1.23'
+    implementation 'io.kinescope:kotlin-kinescope-player:0.1.24'
 
     // Vertical Shorts feed (optional)
-    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23'
+    implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.24'
 }
 ```
 
@@ -32,8 +32,8 @@ Kotlin DSL:
 
 ```kotlin
 dependencies {
-    implementation("io.kinescope:kotlin-kinescope-player:0.1.23")
-    implementation("io.kinescope:kotlin-kinescope-shorts:0.1.23") // optional
+    implementation("io.kinescope:kotlin-kinescope-player:0.1.24")
+    implementation("io.kinescope:kotlin-kinescope-shorts:0.1.24") // optional
 }
 ```
 
@@ -70,4 +70,4 @@ dependencies {
 }
 ```
 
-No new releases or support are guaranteed on JitPack. Migrate to `io.kinescope:kotlin-kinescope-player:0.1.23` on Maven Central when you can.
+No new releases or support are guaranteed on JitPack. Migrate to `io.kinescope:kotlin-kinescope-player:0.1.24` on Maven Central when you can.

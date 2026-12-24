@@ -59,6 +59,17 @@ Preset rates: 0.25× … 2× (including **Normal** = 1×).
 kinescopePlayer.kinescopePlayerOptions.showPlaybackSpeedInSettings = true
 ```
 
+### Speed from code
+
+```kotlin
+kinescopePlayer.setPlaybackSpeed(1.5f)        // 0.5f, 1f, 1.25f, 2f …
+val speed = kinescopePlayer.getPlaybackSpeed() // 1f is normal speed
+```
+
+- Applies at once, also while casting, and the settings menu shows the new value.
+- Stays for the next videos loaded into the same player (`loadVideo`).
+- Any positive value works, not only the menu presets; `0` or less is ignored.
+
 ## Scale
 
 **Path:** Settings → Scale

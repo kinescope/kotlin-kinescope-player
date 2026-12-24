@@ -23,6 +23,7 @@
 | `showSeekBar` | `true` | Show seek bar |
 | `showDuration` | `true` | Show current/total duration |
 | `showPlayPauseButton` | `true` | Show play/pause control |
+| `controlsHideTimeoutMs` | `3000` | Hide the controls after this many ms without interaction while the video plays; `0` keeps them until a tap |
 | `showPlaybackSpeedInSettings` | `true` | Show playback speed in settings menu |
 | `showAudioTracksInSettings` | `true` | Show audio track submenu when the stream has multiple tracks |
 | `showAudioOnlyQualityInSettings` | `true` | Show audio-only quality option in settings |
@@ -65,6 +66,7 @@ kinescopePlayer.loadVideo(videoId)
 - **`transparent`**: before the first frame the video surface itself stays opaque with the default `SurfaceView`. For full transparency use the TextureView layout (`useTextureSurface`, see [Picture-in-Picture](picture-in-picture.md)). Applied by `playerView.applyTemplateOptions()`.
 - **`baseUrl`, `userAgent`, `referer`** changed in the options are picked up on the next `loadVideo`. `baseUrl` without a scheme gets `https://`; a trailing `/` is added.
 - **`startTime`** applies to every `loadVideo` of this player — reset it to `null` if the next video should start from the beginning.
+- To start one video at a position, pass it to `loadVideo` instead of seeking after load: `kinescopePlayer.loadVideo(videoId, startPositionMs = 95_000, onSuccess = { kinescopePlayer.play() })`. Loading and then calling `seekTo` once the video is ready downloads (and, for DRM, decrypts) the beginning first and buffers a second time after the seek.
 
 ### Built-in posters
 
@@ -89,7 +91,9 @@ kinescopePlayer.kinescopePlayerOptions.drmAuthToken = userJwtOrId
 kinescopePlayer.loadVideo(videoId)
 ```
 
-The SDK appends `drmauthtoken` to the metadata request (`https://kinescope.io/{videoId}.json`). Set the token **before** `loadVideo`. Reload the video after changing the token.
+The SDK appends `drmauthtoken` to the metadata request (`https://kinescope.io/{videoId}.json`). Kinescope puts it into the license URL, so every license request carries it and your backend is called for each one. Set the token **before** `loadVideo`. Reload the video after changing the token.
+
+For DASH videos with DRM the license is requested as soon as the manifest is loaded, in parallel with the first segments, so a protected video starts about as fast as a clear one. The response time of your Authorization Backend adds to the start of every protected video.
 
 If the video is also limited to specific domains in the dashboard, set a matching Referer (does not open embedding on other sites):
 

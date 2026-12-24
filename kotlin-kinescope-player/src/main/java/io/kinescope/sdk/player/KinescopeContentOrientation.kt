@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.os.Build
 import android.provider.Settings
 import android.view.OrientationEventListener
+import android.view.WindowManager
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import io.kinescope.sdk.view.KinescopePlayerView
@@ -55,11 +56,6 @@ object KinescopeContentOrientation {
  * and whether the host UI is in fullscreen.
  *
  * Attach after creating player views; call [setFullscreen] from your fullscreen toggle.
- *
- * Optional fullscreen on rotate: set [fullscreenOnRotate] to `true` and handle
- * [onRotateFullscreenRequest]. Turning a landscape video's device to landscape asks the
- * host to enter fullscreen; turning it back to portrait asks to exit. The host performs
- * the switch (same code as the fullscreen button) and then calls [setFullscreen].
  */
 @OptIn(UnstableApi::class)
 class KinescopeContentOrientationController(
@@ -70,16 +66,11 @@ class KinescopeContentOrientationController(
     private var isFullscreen: Boolean = false
     private var attached = false
 
-    /**
-     * Enter fullscreen when the device is turned to landscape and exit when it is turned
-     * back to portrait. Landscape videos only; portrait videos are ignored. Off by default.
-     */
-    var fullscreenOnRotate: Boolean = false
+    var fullscreenOnRotate: Boolean? = null
         set(value) {
             if (field == value) return
             field = value
             resetRotateGesture()
-            updateRotationListener()
         }
 
     /**
@@ -93,6 +84,16 @@ class KinescopeContentOrientationController(
      * Fires once per rotation; the host must call [setFullscreen] after switching.
      */
     var onRotateFullscreenRequest: ((enterFullscreen: Boolean) -> Unit)? = null
+
+    var rotationAnimation: Int? = WindowManager.LayoutParams.ROTATION_ANIMATION_CROSSFADE
+        set(value) {
+            if (field == value) return
+            field = value
+            if (!attached) return
+            if (value == null) restoreRotationAnimation() else applyRotationAnimation()
+        }
+
+    private var previousRotationAnimation: Int? = null
 
     /** Set once the device has been held in the orientation that matches the current mode. */
     private var rotateGestureArmed = false
@@ -122,7 +123,30 @@ class KinescopeContentOrientationController(
             }
         }
         apply()
+        applyRotationAnimation()
         updateRotationListener()
+    }
+
+    private fun applyRotationAnimation() {
+        val animation = rotationAnimation ?: return
+        val window = activity.window ?: return
+        val attributes = window.attributes
+        if (previousRotationAnimation == null) {
+            previousRotationAnimation = attributes.rotationAnimation
+        }
+        if (attributes.rotationAnimation != animation) {
+            attributes.rotationAnimation = animation
+            window.attributes = attributes
+        }
+    }
+
+    private fun restoreRotationAnimation() {
+        val previous = previousRotationAnimation ?: return
+        previousRotationAnimation = null
+        val window = activity.window ?: return
+        val attributes = window.attributes
+        attributes.rotationAnimation = previous
+        window.attributes = attributes
     }
 
     fun setFullscreen(fullscreen: Boolean) {
@@ -149,13 +173,14 @@ class KinescopeContentOrientationController(
         if (!attached) return
         attached = false
         updateRotationListener()
+        restoreRotationAnimation()
         playerViews().forEach { view ->
             view.onContentOrientationChanged = null
         }
     }
 
     private fun updateRotationListener() {
-        if (attached && fullscreenOnRotate && rotationListener.canDetectOrientation()) {
+        if (attached && rotationListener.canDetectOrientation()) {
             rotationListener.enable()
         } else {
             rotationListener.disable()
@@ -167,8 +192,14 @@ class KinescopeContentOrientationController(
         rotateRequestPending = false
     }
 
+    private fun activePlayerView(): KinescopePlayerView? =
+        playerViews().firstOrNull { it.hasBoundPlayer }
+
+    private fun isRotateToFullscreenEnabled(): Boolean =
+        fullscreenOnRotate ?: (activePlayerView()?.isFullscreenButtonEnabled() == true)
+
     private fun onDeviceOrientation(degrees: Int) {
-        if (!fullscreenOnRotate || degrees == OrientationEventListener.ORIENTATION_UNKNOWN) return
+        if (degrees == OrientationEventListener.ORIENTATION_UNKNOWN) return
         if (isPortraitContent) return
         if (respectSystemRotationLock && isSystemRotationLocked()) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInPictureInPictureMode) return
@@ -185,8 +216,12 @@ class KinescopeContentOrientationController(
             return
         }
         if (!rotateGestureArmed || rotateRequestPending) return
+        if (deviceLandscape && !isRotateToFullscreenEnabled()) return
+        val request = onRotateFullscreenRequest
+        val fallback = activePlayerView()?.onFullscreenButtonCallback
+        if (request == null && fallback == null) return
         rotateRequestPending = true
-        onRotateFullscreenRequest?.invoke(deviceLandscape)
+        if (request != null) request(deviceLandscape) else fallback?.invoke()
     }
 
     private fun isSystemRotationLocked(): Boolean =

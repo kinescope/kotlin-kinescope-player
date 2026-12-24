@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.24] — 24.12.2026
+
+### Added
+- **Playback speed from code** — `KinescopeVideoPlayer.getPlaybackSpeed()`; `setPlaybackSpeed` is now documented, ignores values of `0` or less and keeps the speed for the next videos. See [Settings menu — Speed from code](docs/settings-menu.md)
+- **Start position on load** — `loadVideo(videoId, startPositionMs = …)` starts a video at a position in one load, instead of loading and then calling `seekTo` once ready (which buffered twice). See [Quick start — Switch video in the same player](docs/quick-start.md)
+- **`KinescopePlayerOptions.controlsHideTimeoutMs`** — how long the controls stay without interaction while playing (default 3000 ms, `0` keeps them until a tap)
+- **`KinescopeContentOrientationController.rotationAnimation`** — window rotation animation while the controller is attached; crossfade by default, `null` keeps the system rotation
+- **`KinescopePlayerView.portraitSwitchCrossfadeMs`** — a portrait video fades in when `switchTargetView` switches between the inline and the fullscreen view (200 ms, `0` switches at once)
+
+### Changed
+- **Fullscreen on rotate is on by default** — turning a landscape video to landscape opens fullscreen while the fullscreen button is shown; turning back to portrait always leaves fullscreen. The controller calls the view's fullscreen button callback when `onRotateFullscreenRequest` is not set, so existing integrations get it without changes. `fullscreenOnRotate` is now `Boolean?`: `null` (default) — only while the button is shown, `true` — always, `false` — never. See [Fullscreen — Fullscreen on rotate](docs/fullscreen.md)
+- **Faster start of protected (DRM) videos** — for DASH the license is requested as soon as the manifest is loaded, in parallel with the first segments, instead of after the first segment
+- **Faster video switch** — the video surface is no longer hidden before the first frame, so the decoder starts with the source
+
+### Fixed
+- **Controls did not hide by themselves** after the start of playback (load, autoplay, a new video) — they stayed until a tap. The expanded options strip (⋯) now hides with the controls as well
+- **Seek bar and buttons jumped** when entering or leaving fullscreen by rotation on phones: the inline player keeps the phone layout while the screen turns
+- **`showFullscreenButton = false` / `setShowFullscreen(false)`** did not hide the fullscreen button
+
 ## [0.1.23] — 30.11.2026
 
 ### Fixed

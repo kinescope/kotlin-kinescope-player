@@ -18,6 +18,7 @@ import androidx.media3.extractor.text.DefaultSubtitleParserFactory
 import androidx.media3.extractor.text.SubtitleExtractor
 import io.kinescope.sdk.models.videos.KinescopeVideo
 import io.kinescope.sdk.models.videos.KinescopeVideoSubtitle
+import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 
 @UnstableApi
 internal object KinescopeSubtitleMediaSources {
@@ -28,17 +29,23 @@ internal object KinescopeSubtitleMediaSources {
       dashLink: String,
       referer: String,
       userAgent: String = USER_AGENT,
+      drmSessionManagerProvider: DrmSessionManagerProvider? = null,
   ): DashMediaSource {
     val httpFactory = createHttpDataSourceFactory(referer, userAgent)
     val dashChunkSourceFactory: DashChunkSource.Factory =
         DefaultDashChunkSource.Factory(httpFactory)
 
-    return DashMediaSource.Factory(dashChunkSourceFactory, httpFactory)
+    val manifestUri = Uri.parse(dashLink)
+    return DashMediaSource.Factory(
+        dashChunkSourceFactory,
+        KinescopeManifestPrefetchDataSourceFactory(httpFactory, manifestUri),
+    )
+        .apply { drmSessionManagerProvider?.let { setDrmSessionManagerProvider(it) } }
         .setManifestParser(KinescopeDashManifestParser())
         .setLoadErrorHandlingPolicy(KinescopeErrorHandlingPolicy())
         .createMediaSource(
             MediaItem.Builder()
-                .setUri(Uri.parse(dashLink))
+                .setUri(manifestUri)
                 .applyKinescopeWidevineDrm()
                 .setMimeType(MimeTypes.APPLICATION_MPD)
                 .build(),
@@ -49,9 +56,10 @@ internal object KinescopeSubtitleMediaSources {
       video: KinescopeVideo,
       referer: String,
       userAgent: String = USER_AGENT,
+      drmSessionManagerProvider: DrmSessionManagerProvider? = null,
   ): MediaSource {
     val dashLink = video.dashLink.orEmpty()
-    val dashSource = createDashMediaSource(dashLink, referer, userAgent)
+    val dashSource = createDashMediaSource(dashLink, referer, userAgent, drmSessionManagerProvider)
     if (video.subtitles.isEmpty()) {
       return dashSource
     }

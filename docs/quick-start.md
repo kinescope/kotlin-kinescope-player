@@ -48,6 +48,18 @@ kinescopePlayer.loadVideo(videoId, onSuccess = { video ->
 
 When `autoplay = true`, playback starts automatically after `loadVideo` succeeds.
 
+### Switch video in the same player
+
+Call `loadVideo` again on the same `KinescopeVideoPlayer` — no need to create a new player or view. To continue from a position, pass it with the load instead of seeking after the video is ready: the player then loads (and decrypts) only the segments at that position and buffers once.
+
+```kotlin
+kinescopePlayer.loadVideo(newVideoId, startPositionMs = positionMs, onSuccess = {
+    kinescopePlayer.play()
+})
+```
+
+Playback speed set with `setPlaybackSpeed` stays for the next video — see [Settings menu → Speed from code](settings-menu.md).
+
 ### DRM Authorization Backend
 
 ```kotlin

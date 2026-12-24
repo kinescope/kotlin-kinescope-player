@@ -117,6 +117,9 @@ class KinescopePlayerView @JvmOverloads constructor(
     useTextureSurface: Boolean = false,
 ) : ConstraintLayout(context, attrs) {
     companion object {
+        @JvmStatic
+        var portraitSwitchCrossfadeMs: Long = 200L
+
         /**
          * Detaches player from current PlayerView and attaches to the new one
          *
@@ -176,6 +179,34 @@ class KinescopePlayerView @JvmOverloads constructor(
             )
             newPlayerView.rebindPlayerHost()
             newPlayerView.ensureControlBarProgressChromeVisible()
+            // setPlayer() above showed the overlay before hasStartedPlayback was copied, so
+            // its auto-hide was skipped ("not started yet") and nothing armed it again: after
+            // entering / leaving fullscreen (e.g. on rotation) the controls stayed on screen.
+            if (newPlayerView.controlView?.isVisible == true) {
+                newPlayerView.scheduleControlOverlayAutoHide()
+            }
+            crossfadeIn(oldPlayerView, newPlayerView)
+        }
+
+        private fun crossfadeIn(oldPlayerView: KinescopePlayerView, newPlayerView: KinescopePlayerView) {
+            oldPlayerView.finishSwitchCrossfade()
+            newPlayerView.finishSwitchCrossfade()
+            val durationMs = portraitSwitchCrossfadeMs
+            val content = newPlayerView.getChildAt(0) ?: return
+            if (durationMs <= 0L || !newPlayerView.isPortraitContent) return
+            val transparent =
+                newPlayerView.kinescopePlayer?.kinescopePlayerOptions?.transparent == true
+            if (!transparent) {
+                newPlayerView.switchCrossfadeSavedBackground = newPlayerView.background
+                newPlayerView.switchCrossfadeBackgroundSet = true
+                newPlayerView.setBackgroundColor(Color.BLACK)
+            }
+            content.alpha = 0f
+            content.animate()
+                .alpha(1f)
+                .setDuration(durationMs)
+                .withEndAction { newPlayerView.finishSwitchCrossfade() }
+                .start()
         }
 
         private fun resolveShowPauseIconForSwitch(
@@ -204,6 +235,8 @@ class KinescopePlayerView @JvmOverloads constructor(
          * sooner, so the spinner no longer flashes on some seeks and not on others.
          */
         private const val REBUFFER_SPINNER_DELAY_MS = 400L
+
+        private const val TABLET_SMALLEST_WIDTH_DP = 600
         private const val TIME_DURATION_TOGGLE_ANIMATION_MS = 100L
         private const val TIME_DURATION_LABEL_FADE_START = 0.4f
         private const val TIME_LABEL_SEPARATOR = " / "
@@ -920,6 +953,9 @@ class KinescopePlayerView @JvmOverloads constructor(
                     hidePoster()
                 }
                 syncLiveTimeChrome()
+                if (controlView?.isVisible == true && !isPictureInPictureActive) {
+                    scheduleControlOverlayAutoHide()
+                }
             }
             if (isCastOverlayVisible) {
                 refreshCastOverlay()
@@ -2335,7 +2371,8 @@ class KinescopePlayerView @JvmOverloads constructor(
 
         exoPlayerView?.visibility = when {
             kinescopePlayer == null -> View.GONE
-            !hasStartedPlayback && !framePreviewActive -> View.INVISIBLE
+            !hasStartedPlayback && !framePreviewActive &&
+                kinescopePlayer?.kinescopePlayerOptions?.transparent == true -> View.INVISIBLE
             else -> View.VISIBLE
         }
 
@@ -2380,6 +2417,10 @@ class KinescopePlayerView @JvmOverloads constructor(
     private fun usesMobilePlayerChrome(): Boolean {
         if (isVideoFullscreen) {
             return false
+        }
+        val smallestWidthDp = resources.configuration.smallestScreenWidthDp
+        if (smallestWidthDp in 1 until TABLET_SMALLEST_WIDTH_DP) {
+            return true
         }
         // Compare px to px. getDimension(…dp) already returns pixels; dividing
         // only the view width by density (legacy) mixed dp with px and flipped
@@ -2937,9 +2978,30 @@ class KinescopePlayerView @JvmOverloads constructor(
     }
 
     private fun updateFullscreenButtonVisibility() {
-        val options = kinescopePlayer?.kinescopePlayerOptions
-        val showControls = options?.controls != false
-        fullscreenButton?.isVisible = showControls && options?.fullscreen != false
+        fullscreenButton?.isVisible = kinescopePlayer == null || isFullscreenButtonEnabled()
+    }
+
+    internal fun isFullscreenButtonEnabled(): Boolean {
+        val options = kinescopePlayer?.kinescopePlayerOptions ?: return false
+        return options.controls && options.fullscreen && options.showFullscreenButton
+    }
+
+    internal val hasBoundPlayer: Boolean
+        get() = kinescopePlayer != null
+
+    private var switchCrossfadeSavedBackground: android.graphics.drawable.Drawable? = null
+    private var switchCrossfadeBackgroundSet = false
+
+    private fun finishSwitchCrossfade() {
+        getChildAt(0)?.let { content ->
+            content.animate().cancel()
+            content.alpha = 1f
+        }
+        if (switchCrossfadeBackgroundSet) {
+            switchCrossfadeBackgroundSet = false
+            background = switchCrossfadeSavedBackground
+            switchCrossfadeSavedBackground = null
+        }
     }
 
     private fun lockTimeBarWidthForFade() {
@@ -4274,10 +4336,12 @@ class KinescopePlayerView @JvmOverloads constructor(
         if (isCaptionsSearchActive()) {
             return
         }
-        if (isOptionsBarExpanded) {
+        val timeoutMs = kinescopePlayer?.kinescopePlayerOptions?.controlsHideTimeoutMs
+            ?: CONTROL_OVERLAY_AUTO_HIDE_MS
+        if (timeoutMs <= 0L) {
             return
         }
-        postDelayed(hideControlOverlayRunnable, CONTROL_OVERLAY_AUTO_HIDE_MS)
+        postDelayed(hideControlOverlayRunnable, timeoutMs)
     }
 
     private fun cancelControlOverlayAutoHide() {
