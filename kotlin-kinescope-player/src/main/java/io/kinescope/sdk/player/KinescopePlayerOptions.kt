@@ -114,7 +114,10 @@ data class KinescopePlayerOptions(
             }
         }
 
+    var controlsHideTimeoutMs: Long = DEFAULT_CONTROLS_HIDE_TIMEOUT_MS
+
     internal companion object {
+        const val DEFAULT_CONTROLS_HIDE_TIMEOUT_MS = 3000L
         const val DEFAULT_USER_AGENT = "KinescopeAndroidVideoKotlin"
 
         /** Start position in ms, or `null` when there is none. */

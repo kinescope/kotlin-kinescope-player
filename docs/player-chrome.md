@@ -2,7 +2,7 @@
 
 Built-in controls rendered by `KinescopePlayerView` on top of the video. This is **not** the settings popup — see [Settings menu](settings-menu.md) for Quality, Speed, Subtitles, and other nested menus opened from the **gear** icon.
 
-Tap the video to show or hide the control overlay (auto-hides after a few seconds while playing).
+Tap the video to show or hide the control overlay. While the video plays, the overlay hides by itself after 3 seconds without interaction, including right after the start; change it with `controlsHideTimeoutMs` in [Player options](player-options.md) (`0` keeps the controls until a tap).
 
 ## Layout overview
 
@@ -18,7 +18,7 @@ Tap the video to show or hide the control overlay (auto-hides after a few second
 └─────────────────────────────────────────┘
 ```
 
-On **narrow layouts** (width ≤ ~480 dp) and in **fullscreen**, the bottom bar uses a **compact** mode: seek bar and time can collapse when the **⋯** strip is expanded.
+The bottom bar uses a **compact** mode on **phones** (smallest screen width below 600 dp, inline in any orientation), on **narrow layouts** on tablets (width ≤ ~480 dp) and in **fullscreen**: seek bar and time can collapse when the **⋯** strip is expanded. On phones the inline player keeps this mode while the screen turns, so the bar does not jump between layouts when entering or leaving fullscreen by rotation.
 
 ## Centre control
 
@@ -73,6 +73,7 @@ When `usesCompactOptionsChrome()` is active:
 1. **⋯** expands the strip → reveals gear, PiP, chapters, cast (according to options).
 2. While expanded, **seek bar and time hide** to make room.
 3. Tap **gear** → opens settings (works from captions search without expanding **⋯** first).
+4. The expanded strip hides together with the controls after `controlsHideTimeoutMs` without interaction and is collapsed the next time the controls appear. The settings menu, captions search and scrubbing keep the controls on screen.
 
 ## Title block
 

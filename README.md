@@ -18,17 +18,17 @@ Kotlin DSL (`build.gradle.kts`):
 
 ```kotlin
 // Player (includes offline downloads, DRM, Google Cast, and watermarks)
-implementation("io.kinescope:kotlin-kinescope-player:0.1.23")
+implementation("io.kinescope:kotlin-kinescope-player:0.1.24")
 
 // Vertical Shorts feed (optional)
-implementation("io.kinescope:kotlin-kinescope-shorts:0.1.23")
+implementation("io.kinescope:kotlin-kinescope-shorts:0.1.24")
 ```
 
 Groovy (`build.gradle`):
 
 ```groovy
-implementation 'io.kinescope:kotlin-kinescope-player:0.1.23'
-implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.23' // optional
+implementation 'io.kinescope:kotlin-kinescope-player:0.1.24'
+implementation 'io.kinescope:kotlin-kinescope-shorts:0.1.24' // optional
 ```
 
 Published on **Maven Central** (`io.kinescope`). See [docs/installation.md](docs/installation.md).
